@@ -9,19 +9,16 @@ pub fn build(b: *Build) !void {
 
     const pcre2 = buildPCRE2(b, target, optimize);
 
-    const module = b.addModule("zpcre2", .{
+    const module = b.addModule("root", .{
         .root_source_file = b.path("src/lib.zig"),
+        .target = target,
+        .optimize = optimize,
     });
     module.linkLibrary(pcre2);
 
     const tests = b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/lib.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
+        .root_module = module,
     });
-    tests.root_module.linkLibrary(pcre2);
 
     const run_tests = b.addRunArtifact(tests);
 
@@ -35,15 +32,16 @@ pub fn buildPCRE2(
     target: Build.ResolvedTarget,
     optimize: std.builtin.OptimizeMode,
 ) *Build.Step.Compile {
+    const mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
     const lib = b.addLibrary(.{
         .name = "pcre2",
         .linkage = .static,
-        .root_module = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-        }),
+        .root_module = mod,
     });
-    lib.linkLibC();
 
     const config_header = b.addConfigHeader(.{
         .style = .{
@@ -75,13 +73,13 @@ pub fn buildPCRE2(
         .PCRE2GREP_MAX_BUFSIZE = 1048576,
     });
 
-    lib.addConfigHeader(config_header);
-    lib.root_module.addCMacro("PCRE2_CODE_UNIT_WIDTH", "8");
-    lib.root_module.addCMacro("PCRE2_STATIC", "");
-    lib.root_module.addCMacro("HAVE_CONFIG_H", "");
+    mod.addConfigHeader(config_header);
+    mod.addCMacro("PCRE2_CODE_UNIT_WIDTH", "8");
+    mod.addCMacro("PCRE2_STATIC", "");
+    mod.addCMacro("HAVE_CONFIG_H", "");
 
-    lib.addIncludePath(b.path("pcre2/src"));
-    lib.addCSourceFiles(.{
+    mod.addIncludePath(b.path("pcre2/src"));
+    mod.addCSourceFiles(.{
         .files = &PCRE2_SOURCE_FILES,
         .flags = &.{"-std=c99"},
     });
