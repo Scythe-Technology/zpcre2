@@ -1,7 +1,6 @@
 const std = @import("std");
 
 const Build = std.Build;
-const Step = std.Build.Step;
 
 pub fn build(b: *Build) !void {
     const target = b.standardTargetOptions(.{});
@@ -32,6 +31,8 @@ pub fn buildPCRE2(
     target: Build.ResolvedTarget,
     optimize: std.builtin.OptimizeMode,
 ) *Build.Step.Compile {
+    const upstream = b.dependency("pcre2", .{});
+
     const mod = b.createModule(.{
         .target = target,
         .optimize = optimize,
@@ -43,23 +44,30 @@ pub fn buildPCRE2(
         .root_module = mod,
     });
 
+    const generated = b.addWriteFiles();
+    const chartables = generated.addCopyFile(upstream.path("src/pcre2_chartables.c.dist"), "pcre2_chartables.c");
+    _ = generated.addCopyFile(upstream.path("src/pcre2.h.generic"), "pcre2.h");
+
     const config_header = b.addConfigHeader(.{
         .style = .{
-            .cmake = b.path("pcre2/src/config-cmake.h.in"),
+            .cmake = upstream.path("src/config-cmake.h.in"),
         },
         .include_path = "config.h",
     }, .{
         .HAVE_ASSERT_H = true,
         .HAVE_UNISTD_H = (target.result.os.tag != .windows),
         .HAVE_WINDOWS_H = (target.result.os.tag == .windows),
-
-        .HAVE_MEMMOVE = true,
-        .HAVE_STRERROR = true,
+        .HAVE_STDATOMIC_H = true,
+        .HAVE_BUILTIN_ASSUME = null,
+        .HAVE_BUILTIN_MUL_OVERFLOW = true,
+        .HAVE_BUILTIN_UNREACHABLE = true,
+        .HAVE_ATTRIBUTE_UNINITIALIZED = true,
 
         .SUPPORT_PCRE2_8 = true,
         .SUPPORT_PCRE2_16 = false,
         .SUPPORT_PCRE2_32 = false,
         .SUPPORT_UNICODE = true,
+        .SUPPORT_JIT = false,
 
         .PCRE2_EXPORT = null,
         .PCRE2_LINK_SIZE = 2,
@@ -78,42 +86,50 @@ pub fn buildPCRE2(
     mod.addCMacro("PCRE2_STATIC", "");
     mod.addCMacro("HAVE_CONFIG_H", "");
 
-    mod.addIncludePath(b.path("pcre2/src"));
+    mod.addIncludePath(generated.getDirectory());
+    mod.addIncludePath(upstream.path("src"));
     mod.addCSourceFiles(.{
+        .root = upstream.path("src"),
         .files = &PCRE2_SOURCE_FILES,
-        .flags = &.{"-std=c99"},
+        .flags = &.{"-std=c11"},
+    });
+    mod.addCSourceFile(.{
+        .file = chartables,
+        .flags = &.{"-std=c11"},
     });
 
     return lib;
 }
 
 const PCRE2_SOURCE_FILES = [_][]const u8{
-    "pcre2/src/pcre2_auto_possess.c",
-    "pcre2/src/pcre2_chkdint.c",
-    "pcre2/src/pcre2_chartables.c",
-    "pcre2/src/pcre2_compile.c",
-    "pcre2/src/pcre2_compile_class.c",
-    "pcre2/src/pcre2_config.c",
-    "pcre2/src/pcre2_context.c",
-    "pcre2/src/pcre2_convert.c",
-    "pcre2/src/pcre2_dfa_match.c",
-    "pcre2/src/pcre2_error.c",
-    "pcre2/src/pcre2_extuni.c",
-    "pcre2/src/pcre2_find_bracket.c",
-    "pcre2/src/pcre2_maketables.c",
-    "pcre2/src/pcre2_match.c",
-    "pcre2/src/pcre2_match_data.c",
-    "pcre2/src/pcre2_newline.c",
-    "pcre2/src/pcre2_ord2utf.c",
-    "pcre2/src/pcre2_pattern_info.c",
-    "pcre2/src/pcre2_script_run.c",
-    "pcre2/src/pcre2_serialize.c",
-    "pcre2/src/pcre2_string_utils.c",
-    "pcre2/src/pcre2_study.c",
-    "pcre2/src/pcre2_substitute.c",
-    "pcre2/src/pcre2_substring.c",
-    "pcre2/src/pcre2_tables.c",
-    "pcre2/src/pcre2_ucd.c",
-    "pcre2/src/pcre2_valid_utf.c",
-    "pcre2/src/pcre2_xclass.c",
+    "pcre2_auto_possess.c",
+    "pcre2_chkdint.c",
+    "pcre2_compile.c",
+    "pcre2_compile_cgroup.c",
+    "pcre2_compile_class.c",
+    "pcre2_config.c",
+    "pcre2_context.c",
+    "pcre2_convert.c",
+    "pcre2_dfa_match.c",
+    "pcre2_error.c",
+    "pcre2_extuni.c",
+    "pcre2_find_bracket.c",
+    "pcre2_jit_compile.c",
+    "pcre2_maketables.c",
+    "pcre2_match.c",
+    "pcre2_match_data.c",
+    "pcre2_match_next.c",
+    "pcre2_newline.c",
+    "pcre2_ord2utf.c",
+    "pcre2_pattern_info.c",
+    "pcre2_script_run.c",
+    "pcre2_serialize.c",
+    "pcre2_string_utils.c",
+    "pcre2_study.c",
+    "pcre2_substitute.c",
+    "pcre2_substring.c",
+    "pcre2_tables.c",
+    "pcre2_ucd.c",
+    "pcre2_valid_utf.c",
+    "pcre2_xclass.c",
 };

@@ -2,13 +2,17 @@
     .name = .zpcre2,
     .version = "0.1.0",
     .minimum_zig_version = "0.16.0",
-    .dependencies = .{},
+    .dependencies = .{
+        .pcre2 = .{
+            .url = "git+https://github.com/PCRE2Project/pcre2#pcre2-10.50",
+            .hash = "pcre2-10.50.0-IZ6r6-nUigC6-wjniusyBH3hgWbkqDDrmsvJCjGYfxDW",
+        },
+    },
     .paths = .{
-        "pcre2",
         "src",
         "build.zig",
         "build.zig.zon",
-        "LICENSE.md",
+        "LICENSE",
         "PCRE2-LICENCE.md",
     },
     .fingerprint = 0x4c12457a6848bca7,

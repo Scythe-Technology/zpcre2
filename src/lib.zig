@@ -129,7 +129,7 @@ pub const Code = extern struct {
         defer match_data.deinit();
         const rc = pcre2_match_8(code, subject.ptr, subject.len, 0, Options.ANCHORED | Options.ENDANCHORED, match_data, null);
         if (rc < 0) {
-            const err: MatchingError = @enumFromInt(rc);
+            const err: MatchingError = @fromBackingInt(@intCast(rc));
             if (err == .NOMATCH)
                 return false;
             return err.toError();
@@ -147,7 +147,7 @@ pub const Code = extern struct {
     ) !?Result {
         const rc = pcre2_match_8(code, subject.ptr, subject.len, if (offset) |o| o.* else 0, options, match_data, null);
         if (rc < 0) {
-            const err: MatchingError = @enumFromInt(rc);
+            const err: MatchingError = @fromBackingInt(@intCast(rc));
             if (err == .NOMATCH)
                 return null;
             return err.toError();
@@ -325,7 +325,7 @@ pub const Code = extern struct {
             &out_len,
         );
         if (rc < 0) {
-            const err: MatchingError = @enumFromInt(rc);
+            const err: MatchingError = @fromBackingInt(@intCast(rc));
             if (err != .NOMEMORY)
                 return err.toError();
             const buf = try allocator.alloc(u8, out_len);
@@ -343,7 +343,7 @@ pub const Code = extern struct {
                 &out_len,
             );
             if (rc2 < 0) {
-                const err2: MatchingError = @enumFromInt(rc);
+                const err2: MatchingError = @fromBackingInt(@intCast(rc));
                 return err2.toError();
             }
             return buf[0..out_len];
@@ -370,7 +370,7 @@ pub const Code = extern struct {
 pub fn compile(pattern: []const u8, options: u32, offset: *usize) !*Code {
     var errorcode: c_int = 0;
     return pcre2_compile_8(pattern.ptr, pattern.len, options, &errorcode, offset, null) orelse {
-        const err: CompileError = @enumFromInt(errorcode);
+        const err: CompileError = @fromBackingInt(@intCast(errorcode));
         return err.toError();
     };
 }
@@ -581,6 +581,27 @@ pub const CompileError = enum(c_int) {
     TOO_MANY_CAPTURES = 197,
     CONDITION_ATOMIC_ASSERTION_EXPECTED = 198,
     BACKSLASH_K_IN_LOOKAROUND = 199,
+    MAX_VAR_LOOKBEHIND_EXCEEDED = 200,
+    PATTERN_COMPILED_SIZE_TOO_BIG = 201,
+    OVERSIZE_PYTHON_OCTAL = 202,
+    CALLOUT_CALLER_DISABLED = 203,
+    EXTRA_CASING_REQUIRES_UNICODE = 204,
+    TURKISH_CASING_REQUIRES_UTF = 205,
+    EXTRA_CASING_INCOMPATIBLE = 206,
+    ECLASS_NEST_TOO_DEEP = 207,
+    ECLASS_INVALID_OPERATOR = 208,
+    ECLASS_UNEXPECTED_OPERATOR = 209,
+    ECLASS_EXPECTED_OPERAND = 210,
+    ECLASS_MIXED_OPERATORS = 211,
+    ECLASS_HINT_SQUARE_BRACKET = 212,
+    PERL_ECLASS_UNEXPECTED_EXPR = 213,
+    PERL_ECLASS_EMPTY_EXPR = 214,
+    PERL_ECLASS_MISSING_CLOSE = 215,
+    PERL_ECLASS_UNEXPECTED_CHAR = 216,
+    EXPECTED_CAPTURE_GROUP = 217,
+    MISSING_OPENING_PARENTHESIS = 218,
+    MISSING_NUMBER_TERMINATOR = 219,
+    NULL_ERROROFFSET = 220,
 
     pub fn toError(e: CompileError) anyerror {
         return switch (e) {
@@ -683,6 +704,27 @@ pub const CompileError = enum(c_int) {
             .TOO_MANY_CAPTURES => error.TooManyCaptures,
             .CONDITION_ATOMIC_ASSERTION_EXPECTED => error.ConditionAtomicAssertionExpected,
             .BACKSLASH_K_IN_LOOKAROUND => error.BackslashKInLookaround,
+            .MAX_VAR_LOOKBEHIND_EXCEEDED => error.MaxVarLookbehindExceeded,
+            .PATTERN_COMPILED_SIZE_TOO_BIG => error.PatternCompiledSizeTooBig,
+            .OVERSIZE_PYTHON_OCTAL => error.OversizePythonOctal,
+            .CALLOUT_CALLER_DISABLED => error.CalloutCallerDisabled,
+            .EXTRA_CASING_REQUIRES_UNICODE => error.ExtraCasingRequiresUnicode,
+            .TURKISH_CASING_REQUIRES_UTF => error.TurkishCasingRequiresUtf,
+            .EXTRA_CASING_INCOMPATIBLE => error.ExtraCasingIncompatible,
+            .ECLASS_NEST_TOO_DEEP => error.EclassNestTooDeep,
+            .ECLASS_INVALID_OPERATOR => error.EclassInvalidOperator,
+            .ECLASS_UNEXPECTED_OPERATOR => error.EclassUnexpectedOperator,
+            .ECLASS_EXPECTED_OPERAND => error.EclassExpectedOperand,
+            .ECLASS_MIXED_OPERATORS => error.EclassMixedOperators,
+            .ECLASS_HINT_SQUARE_BRACKET => error.EclassHintSquareBracket,
+            .PERL_ECLASS_UNEXPECTED_EXPR => error.PerlEclassUnexpectedExpr,
+            .PERL_ECLASS_EMPTY_EXPR => error.PerlEclassEmptyExpr,
+            .PERL_ECLASS_MISSING_CLOSE => error.PerlEclassMissingClose,
+            .PERL_ECLASS_UNEXPECTED_CHAR => error.PerlEclassUnexpectedChar,
+            .EXPECTED_CAPTURE_GROUP => error.ExpectedCaptureGroup,
+            .MISSING_OPENING_PARENTHESIS => error.MissingOpeningParenthesis,
+            .MISSING_NUMBER_TERMINATOR => error.MissingNumberTerminator,
+            .NULL_ERROROFFSET => error.NullErrorOffset,
         };
     }
 };
@@ -754,6 +796,18 @@ pub const MatchingError = enum(c_int) {
     CONVERT_SYNTAX = -64,
     INTERNAL_DUPMATCH = -65,
     DFA_UINVALID_UTF = -66,
+    INVALIDOFFSET = -67,
+    JIT_UNSUPPORTED = -68,
+    REPLACECASE = -69,
+    TOOLARGEREPLACE = -70,
+    DIFFSUBSPATTERN = -71,
+    DIFFSUBSSUBJECT = -72,
+    DIFFSUBSOFFSET = -73,
+    DIFFSUBSOPTIONS = -74,
+    BAD_BACKSLASH_K = -75,
+    PARTIALSUBS = -76,
+    BADOFFSETLIMITVALUE = -77,
+    FRESHMATCHDATA = -78,
 
     pub fn toError(e: MatchingError) anyerror {
         return switch (e) {
@@ -823,6 +877,18 @@ pub const MatchingError = enum(c_int) {
             .CONVERT_SYNTAX => error.ConvertSyntax,
             .INTERNAL_DUPMATCH => error.InternalDupMatch,
             .DFA_UINVALID_UTF => error.DfaUInvalidUtf,
+            .INVALIDOFFSET => error.InvalidOffset,
+            .JIT_UNSUPPORTED => error.JitUnsupported,
+            .REPLACECASE => error.ReplaceCase,
+            .TOOLARGEREPLACE => error.TooLargeReplace,
+            .DIFFSUBSPATTERN => error.DiffSubsPattern,
+            .DIFFSUBSSUBJECT => error.DiffSubsSubject,
+            .DIFFSUBSOFFSET => error.DiffSubsOffset,
+            .DIFFSUBSOPTIONS => error.DiffSubsOptions,
+            .BAD_BACKSLASH_K => error.BadBackslashK,
+            .PARTIALSUBS => error.PartialSubs,
+            .BADOFFSETLIMITVALUE => error.BadOffsetLimitValue,
+            .FRESHMATCHDATA => error.FreshMatchData,
         };
     }
 };
@@ -877,8 +943,8 @@ test "Fail" {
         var pos: usize = 0;
         const subject: []const u8 = "())(b+)";
         try std.testing.expectError(CompileError.UNMATCHED_CLOSING_PARENTHESIS.toError(), compile(subject, 0, &pos));
-        try std.testing.expectEqual(2, pos);
-        try std.testing.expectEqual(')', subject[pos]);
+        try std.testing.expectEqual(3, pos);
+        try std.testing.expectEqual(')', subject[pos - 1]);
     }
 }
 
